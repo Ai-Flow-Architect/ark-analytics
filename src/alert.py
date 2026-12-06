@@ -15,7 +15,7 @@ Lark Bot 経由でジョブ失敗を通知する（既存lark_notify_claudecode.
 環境変数（GitHub Secrets / .bashrc）:
   LARK_APP_ID        必須
   LARK_APP_SECRET    必須
-  LARK_CHAT_ID       省略時 ClaudeCode-Bot (oc_82797e277db9f5e20d3bfb18d0e0534f)
+  LARK_CHAT_ID       必須（2026-12-06〜 省略時は送らない。以前は省略すると当方の通知チャットへ送っていた）
 """
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ import urllib.request
 from datetime import datetime
 from typing import Any
 
-DEFAULT_CHAT_ID = "oc_82797e277db9f5e20d3bfb18d0e0534f"  # ClaudeCode-Bot
+# 宛先の既定値は持たない（2026-12-06）: 自作デモの失敗が当方の通知チャットへ毎回届いていた。
+# 失敗は GitHub Actions が赤になり、当方の朝の点検（gh run list）が数える。
 STATE_TABLE = "ops.alert_state"
 
 
@@ -124,10 +125,10 @@ def notify_failure(
 
     app_id = os.environ.get("LARK_APP_ID", "")
     app_secret = os.environ.get("LARK_APP_SECRET", "")
-    chat_id = os.environ.get("LARK_CHAT_ID", DEFAULT_CHAT_ID)
+    chat_id = os.environ.get("LARK_CHAT_ID", "")
 
-    if not app_id or not app_secret:
-        print(f"[alert] LARK_APP_ID/SECRET 未設定のため通知スキップ: {job} / {reason}")
+    if not app_id or not app_secret or not chat_id:
+        print(f"[alert] LARK_APP_ID/SECRET/CHAT_ID のどれかが未設定のため通知スキップ: {job} / {reason}")
         return False
 
     ctx = ssl.create_default_context()
