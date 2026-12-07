@@ -29,6 +29,9 @@ def _wire(monkeypatch, state, available=True):
     monkeypatch.setattr(alert, "_get_tenant_token", lambda *a: "tok")
     monkeypatch.setenv("LARK_APP_ID", "x")
     monkeypatch.setenv("LARK_APP_SECRET", "y")
+    # 2026-12-07: 55d116d で宛先の既定値をやめた＝試験側で明示する（シェルの値に頼らない）
+    monkeypatch.setenv("LARK_CHAT_ID", "oc_test")
+    monkeypatch.delenv("ARK_NOTIFY_DISABLED", raising=False)
 
     class _Resp:
         def __enter__(self):
@@ -100,3 +103,12 @@ def test_disabled_switch_sends_nothing(monkeypatch):
     assert alert.notify_failure("j", "r")
     assert alert.notify_failure("j", "r", dedupe_key="k")
     assert len(sent) == 0
+
+
+def test_no_chat_id_sends_nothing_and_does_not_record(monkeypatch):
+    # 2026-12-07: 宛先が無い時は送らず、通知済みにもしない（後で宛先を入れれば次回送られる）
+    state = _FakeState()
+    sent = _wire(monkeypatch, state)
+    monkeypatch.delenv("LARK_CHAT_ID", raising=False)
+    assert alert.notify_failure("j", "r", dedupe_key="k") is False
+    assert len(sent) == 0 and "k" not in state.keys
