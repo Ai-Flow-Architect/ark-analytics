@@ -61,11 +61,11 @@ jobs:
             LAST_EPOCH=$(date -u -d "$LATEST_SUCCESS_AT" +%s)
             DIFF_HOURS=$(( (NOW_EPOCH - LAST_EPOCH) / 3600 ))
             echo "${WF}: last success ${DIFF_HOURS}h ago"
-            # weekly_report は168h(7日)、monthly_reportは744h(31日)許容
+            # 実行間隔＋遅延の余裕: weekly_report は192h(7日+1日)、monthly_reportは792h(31日+2日)許容
             case "$WF" in
               daily_refresh.yml)   LIMIT=48 ;;
-              weekly_report.yml)   LIMIT=168 ;;
-              monthly_report.yml)  LIMIT=744 ;;
+              weekly_report.yml)   LIMIT=192 ;;
+              monthly_report.yml)  LIMIT=792 ;;
             esac
             if [ "$DIFF_HOURS" -gt "$LIMIT" ]; then
               FAILED="${FAILED} ${WF}(${DIFF_HOURS}h>${LIMIT}h)"
